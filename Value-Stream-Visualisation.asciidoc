@@ -1,4 +1,133 @@
-{Design}
+{Daft/Design}
 
-A key metric for any team is how quickly value can be delivered to customers. Value stream mapping is a way to visualize that path. The time taken from requirement to implementation in production is often referred to as the time take from concept to cash.
+== Overview
 
+The Kuona project was started to help development teams understand how
+their systems are working to deliver software into production. A value
+stream is arguably one of the simplest and most effective ways of
+understanding delivery at a high level.
+
+== MVP
+
+There are typically many steps in realizing value in a production
+environment. For MVP we should consider 3 systems that would provide
+commit-to-production data. To further minimize scope the initial
+implementation targets a single component deployment and that
+component's source is maintained in a single source code repository.
+
+Value stream data is useful after the final change. So the first data
+point that needs to be captured is the deployment/live step in a
+production environment.
+
+Key Data Points::
+
+* Production deployment
+* Build
+* Commit History
+
+
+=== Production Deployment
+
+[source]
+----
+
+activity: {
+  activity_type: "deployment"
+  environment: "production"
+  component_id: "unique-name-of-component"
+  component_version: "1.0.0.123"
+  timestamp: "2017-08-06 12:34:45"
+}
+----
+
+
+=== Build
+
+The build phase converts one or more commits in source control to a
+set of versioned deployable build artifacts. Build record links the
+binary artifact to the source version/revision that made it possible.
+
+[source]
+----
+
+activity: {
+  activity_type: "build"
+  revision:      "<unique-revision-label>"
+  branch:        "<branch name>"
+  component_id:  "<unique-component-name>"
+  timestamp:     "2017-08-05 13:44:00"
+  duration:      "<build-duration>"
+}
+
+----
+
+
+=== Commit History
+
+The commit history e.g. `git log` is a reverse chronological record of
+commits made to version control. This log is assumed to be immutable -
+once a commit has been made that commit is not or cannot be altered.
+
+
+== First deployment scenario
+
+This scenario assumes that no deployment has happened before. In this
+case the deployed build contains all the changes made to version
+control up to and including the revision used in the build.
+
+Lets assume that the deployment happened today for version 1.0 that was build yesterday from revision ABC made just before the build.
+
+The activity log would look something like this.
+
+[source]
+----
+
+activity: {
+  activity_type: "deployment"
+  environment: "production"
+  component_id: "[our-component-name]"
+  component_version: "1.0.0.123"
+  timestamp: "[today]"
+}
+
+activity: {
+  activity_type: "build"
+  repository:    "[repository]"
+  revision:      "55e90da10e6c65c6c9444a540d378d131c568b64"
+  branch:        "master"
+  component_id:  "[our-component-name]"
+  component_version: "1.0.0.123"
+  timestamp:     "[yesterday]"
+  duration:      "00:00:20"
+}
+
+
+activity: {
+  repository: "[repository]"
+  activity_type: "commit"
+  revision: "55e90da10e6c65c6c9444a540d378d131c568b64"
+  branch: "master"
+  author: "Graham <graham@grahambrooks.com>"
+  timestamp:   "[yesterday - 1h]"
+  description: "Some description for second commit"
+}
+
+activity: {
+  repository: "[repository]"
+  activity_type: "commit"
+  revision: "03c1c4f776c24af9e01e37d9116b9f69c83c1e41"
+  author: "Graham <graham@grahambrooks.com>"
+  date:  "[yesterday - 2h]"
+  description: "Initial commit description"
+}
+----
+
+
+The component-name/version links from the deployment activity to the
+particular build. The repository/branch/revision links the build to
+the latest revision to make it into the build. With no other
+information we must assume that the oldest revision in that repository
+on the same branch was also included and new in the build that was
+deployed.
+
+This gives us a lead time of [today] - [yesterday - 2h] or 26 hours
